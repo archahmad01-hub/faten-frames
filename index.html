@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>براويز د. فاتن</title>
+<meta name="theme-color" content="#3f5a48">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="براويز د. فاتن">
+<style>
+  @font-face { font-family: "Amiri"; src: url(fonts/Amiri-Bold.ttf); font-weight: 700; }
+  @font-face { font-family: "Plex"; src: url(fonts/IBMPlexSansArabic-Bold.ttf); font-weight: 700; }
+  :root { --bg:#f4efe8; --card:#fffdf9; --ink:#2f3a33; --muted:#7a7268; --acc:#3f5a48; --acc2:#b98a4b; --line:#e3dbd0; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Plex",system-ui,sans-serif; }
+  header { padding:22px 16px 6px; text-align:center; }
+  h1 { font-family:"Amiri",serif; font-size:28px; margin:0; color:var(--acc); }
+  .sub { color:var(--muted); font-size:14px; margin-top:4px; }
+  main { max-width:900px; margin:0 auto; padding:10px 16px 40px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin:12px 0; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  button, .btn { font:inherit; font-size:16px; border:0; border-radius:12px; padding:12px 18px; cursor:pointer;
+    background:var(--acc); color:#fff; display:inline-flex; gap:8px; align-items:center; justify-content:center; text-decoration:none; }
+  button.light, .btn.light { background:#efe7db; color:var(--ink); }
+  button.gold { background:var(--acc2); }
+  button:disabled { opacity:.45; cursor:default; }
+  select { font:inherit; font-size:15px; padding:10px; border-radius:10px; border:1px solid var(--line); background:#fff; color:var(--ink); max-width:100%; }
+  .big { width:100%; font-size:18px; padding:16px; }
+  #status { margin-top:10px; color:var(--muted); min-height:1.4em; font-size:15px; }
+  #folderState { font-size:14px; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:12px; }
+  .res { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .res img { width:100%; display:block; background:#eee; }
+  .res .meta { padding:8px; font-size:12px; color:var(--muted); display:flex; justify-content:space-between; gap:6px; align-items:center; }
+  .res .meta a { color:var(--acc); font-weight:700; text-decoration:none; }
+  .ok { color:var(--acc); font-weight:700; }
+  .hide { display:none !important; }
+  .hint { font-size:13px; color:var(--muted); line-height:1.7; }
+</style>
+</head>
+<body>
+<header>
+  <h1>براويز د. فاتن عرفة</h1>
+  <div class="sub">اختار الصور، والبرنامج يظبطها ويحطها في البرواز على جهازك</div>
+</header>
+<main>
+  <div class="card">
+    <input id="files" type="file" accept="image/*" multiple class="hide">
+    <button id="pick" class="big">📷 اختار الصور</button>
+    <div class="row" style="margin-top:12px">
+      <label for="frame" class="hint">البرواز:</label>
+      <select id="frame"><option value="auto">تلقائي (برواز مختلف لكل صورة)</option></select>
+    </div>
+    <div id="status"></div>
+  </div>
+
+  <div class="card" id="saveCard">
+    <div id="pcSave" class="hide">
+      <div class="row">
+        <button id="chooseFolder" class="light">📁 اختار فولدر الحفظ</button>
+        <span id="folderState">لسه ما اخترتش فولدر</span>
+      </div>
+      <div class="hint">اختار فولدر <b>Faten Photos ← Ready</b> اللي في Google Drive (G:). الصور هتتحفظ فيه لوحدها.</div>
+    </div>
+    <div id="phoneSave" class="hide">
+      <button id="shareAll" class="gold big" disabled>⬆️ حفظ الصور في Drive</button>
+      <div class="hint">اضغط الزرار، اختار <b>Drive</b>، وبعدين اختار فولدر <b>Faten Photos ← Ready</b> واضغط حفظ.</div>
+    </div>
+  </div>
+
+  <div class="grid" id="out"></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
