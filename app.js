@@ -74,6 +74,20 @@ function retouch(cv) {
     d[i] = r + (r - l) * k; d[i + 1] = g + (g - l) * k; d[i + 2] = b + (b - l) * k;
   }
   ctx.putImageData(img, 0, 0);
+  // light sharpen (unsharp mask): blend with a blurred copy, skip tiny differences (noise)
+  const bl = document.createElement("canvas"); bl.width = W; bl.height = H;
+  const bc = bl.getContext("2d", { willReadFrequently: true });
+  bc.filter = "blur(" + Math.max(1, Math.round(Math.max(W, H) / 1400)) + "px)";
+  bc.drawImage(cv, 0, 0);
+  const bd = bc.getImageData(0, 0, W, H).data;
+  if (bd.length === d.length) {
+    for (let i = 0; i < d.length; i++) {
+      if ((i & 3) === 3) continue;
+      const diff = d[i] - bd[i];
+      if (diff > 3 || diff < -3) d[i] = d[i] + diff * 0.6;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
   return cv;
 }
 

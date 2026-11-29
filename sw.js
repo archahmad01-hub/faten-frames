@@ -1,5 +1,5 @@
 // Offline support: keep every file the app has used, so it works without internet next time.
-const CACHE = "faten-v2";
+const CACHE = "faten-v3";
 const CORE = ["./", "index.html", "app.js", "frames.json", "manifest.webmanifest", "icons/icon-192.png",
   "fonts/Amiri-Bold.ttf", "fonts/IBMPlexSansArabic-Bold.ttf", "fonts/Tajawal-Bold.ttf",
   "fonts/Lalezar-Regular.ttf", "fonts/Inter-Light.otf"];
