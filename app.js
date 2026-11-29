@@ -233,6 +233,10 @@ async function run(files) {
       const r = { name: `${stem}_framed.jpg`, blob, url: URL.createObjectURL(blob), label: fr.label };
       let saved = null;
       if (canDir) { try { saved = await saveToDir(r); } catch (e) { saved = null; } }
+      if (!saved && GD.enabled && !dirHandle && GD.token() && GD.folder()) {
+        try { await GD.upload(GD.token(), GD.folder().id, r.name, blob); saved = "drive"; } catch (e) { saved = null; }
+      }
+      r.saved = !!saved;
       results.push(r);
       addResult(r, saved);
     } catch (e) {
@@ -243,9 +247,43 @@ async function run(files) {
   store.set("next", k);
   $("pick").disabled = false;
   $("shareAll").disabled = !results.length;
-  status(canDir ? `خلصنا: ${results.length} صورة اتحفظت في الفولدر.` :
+  const left = results.filter((r) => !r.saved).length;
+  $("saveNow").classList.toggle("hide", !(left && (dirHandle || (GD.enabled && GD.linked()))));
+  status(!left ? `خلصنا: ${results.length} صورة اتحفظت لوحدها ✓` :
+         dirHandle || (GD.enabled && GD.linked()) ? `خلصنا: ${results.length} صورة. دوس "احفظهم دلوقتي" مرة واحدة.` :
          window.showDirectoryPicker ? `خلصنا: ${results.length} صورة. اختار فولدر الحفظ عشان تتحفظ لوحدها، أو اضغط "تنزيل" تحت كل صورة.` :
          `خلصنا: ${results.length} صورة. اضغط "حفظ الصور في Drive".`);
+}
+
+// One tap: save whatever couldn't be saved automatically (permission / sign-in needs a tap).
+async function saveNow() {
+  const todo = results.filter((r) => !r.saved);
+  let ok = 0;
+  if (dirHandle) {
+    if (!(await ensureDir(true))) return status("لازم تسمح بالحفظ في الفولدر.");
+    for (const r of todo) { try { await saveToDir(r); r.saved = true; ok++; } catch (e) {} }
+  } else if (GD.enabled) {
+    let tok = GD.token();
+    try { if (!tok) tok = await GD.signIn(); } catch (e) { return status("الدخول على جوجل ما كملش. جرب تاني."); }
+    let f = GD.folder() || (await GD.pickFolder(tok));
+    if (!f) return status("لازم تختار فولدر Ready.");
+    for (const r of todo) { try { await GD.upload(tok, f.id, r.name, r.blob); r.saved = true; ok++; } catch (e) {} }
+  }
+  $("saveNow").classList.toggle("hide", results.every((r) => r.saved));
+  status(`اتحفظ ${ok} صورة ✓`);
+}
+
+async function linkDrive() {
+  try {
+    const tok = await GD.signIn();
+    const f = await GD.pickFolder(tok);
+    showDriveState();
+    status(f ? "تمام ✓ من دلوقتي الصور هتترفع على Drive لوحدها." : "لازم تختار فولدر Ready.");
+  } catch (e) { status("الدخول على جوجل ما كملش. جرب تاني."); }
+}
+function showDriveState() {
+  const f = GD.folder();
+  $("driveState").textContent = f ? "بيرفع على Drive في: " + f.name : "لسه ما ربطتش Drive";
 }
 
 async function shareAll() {
@@ -268,7 +306,15 @@ async function init() {
   sel.value = store.get("frame", "auto");
   sel.onchange = () => store.set("frame", sel.value);
 
-  $("pick").onclick = () => $("files").click();
+  $("pick").onclick = async () => {
+    // ask for the needed permission inside this tap, so saving afterwards is automatic
+    try {
+      if (dirHandle && !(await ensureDir(false))) await ensureDir(true);
+      else if (!dirHandle && GD.enabled && GD.linked() && GD.folder() && !GD.token()) await GD.signIn();
+    } catch (e) {}
+    $("files").click();
+  };
+  $("saveNow").onclick = saveNow;
   $("files").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; run(fs); };
   $("shareAll").onclick = shareAll;
 
@@ -285,6 +331,11 @@ async function init() {
     };
   } else {
     $("phoneSave").classList.remove("hide");
+    if (await GD.init().catch(() => false)) {
+      $("driveAuto").classList.remove("hide");
+      $("linkDrive").onclick = linkDrive;
+      showDriveState();
+    }
   }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   status("جاهز.");

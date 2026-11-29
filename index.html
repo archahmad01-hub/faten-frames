@@ -65,7 +65,15 @@
       </div>
       <div class="hint">اختار فولدر <b>Faten Photos ← Ready</b> اللي في Google Drive (G:). الصور هتتحفظ فيه لوحدها.</div>
     </div>
+    <button id="saveNow" class="gold big hide">💾 احفظهم دلوقتي</button>
     <div id="phoneSave" class="hide">
+      <div id="driveAuto" class="hide">
+        <div class="row">
+          <button id="linkDrive" class="light">🔗 ربط Google Drive (مرة واحدة)</button>
+          <span id="driveState"></span>
+        </div>
+        <div class="hint">ادخل بحساب جوجل واختار فولدر <b>Faten Photos ← Ready</b>. بعد كده الصور بتترفع لوحدها.</div>
+      </div>
       <button id="shareAll" class="gold big" disabled>⬆️ حفظ الصور في Drive</button>
       <div class="hint">اضغط الزرار، اختار <b>Drive</b>، وبعدين اختار فولدر <b>Faten Photos ← Ready</b> واضغط حفظ.</div>
     </div>
@@ -73,6 +81,8 @@
 
   <div class="grid" id="out"></div>
 </main>
+<script src="config.js"></script>
+<script src="gdrive.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
