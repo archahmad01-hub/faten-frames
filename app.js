@@ -139,7 +139,7 @@ function nameBlock(nm, fontFam) {
   return c;
 }
 
-async function frameIt(photo, fr, fontFam) {
+async function frameIt(photo, fr, fontFam, faces = []) {
   const base = `frames/${fr.id}/`;
   const [bg, shade] = await Promise.all([asset(base + "bg.jpg"), asset(base + "shade.png")]);
   const cv = document.createElement("canvas"); cv.width = fr.w; cv.height = fr.h;
@@ -155,7 +155,8 @@ async function frameIt(photo, fr, fontFam) {
     t.globalCompositeOperation = "source-over";
     t.clearRect(0, 0, fr.w, fr.h);
     t.save(); t.translate(s.cx, s.cy); t.rotate(s.ang * Math.PI / 180);
-    if (fr.spots.length === 1 || i === fr.main) drawCover(t, photo, s.w, s.h);
+    if (fr.spots.length === 1 || i === fr.main) Smart.draw(t, photo, s.w, s.h, faces);
+    else if (faces.length) Smart.draw(t, photo, s.w, s.h, faces, { focus: faces[other++ % faces.length] });
     else { const z = zooms[other++ % zooms.length]; drawCover(t, photo, s.w, s.h, z[0], z[1], z[2]); }
     t.restore();
     t.globalCompositeOperation = "destination-in";
@@ -203,6 +204,8 @@ async function saveToDir(r) {
 function addResult(r, savedAs) {
   const div = document.createElement("div"); div.className = "res";
   const img = document.createElement("img"); img.src = r.url; img.alt = r.name;
+  img.style.cursor = "zoom-in";
+  img.onclick = () => { const all = [...results].reverse(); Viewer.open(all, all.indexOf(r)); };
   const meta = document.createElement("div"); meta.className = "meta";
   const left = document.createElement("span");
   left.innerHTML = savedAs ? '<span class="ok">✓ اتحفظت</span>' : r.label;
@@ -225,10 +228,20 @@ async function run(files) {
     status(`جاري الشغل على صورة ${i} من ${files.length} ...`);
     try {
       const photo = await readPhoto(f);
-      const fr = choice === "auto" ? FRAMES[k % FRAMES.length] : FRAMES.find((x) => x.id === choice);
+      const faces = await Smart.faces(photo).catch(() => []);
+      let fr;
+      if (choice === "auto") {
+        // next frame in rotation whose photo spot has the same shape as the photo (portrait / landscape)
+        const pa = photo.width / photo.height;
+        const diff = (f) => { const m = f.spots[f.main || 0] || f.spots[0]; return Math.abs(Math.log(Math.min(pa, 2.2) / (m.w / m.h))); };
+        let j = 0; while (j < FRAMES.length && diff(FRAMES[(k + j) % FRAMES.length]) > 0.33) j++;
+        if (j === FRAMES.length) { let best = 0; for (let q = 1; q < FRAMES.length; q++) if (diff(FRAMES[(k + q) % FRAMES.length]) < diff(FRAMES[(k + best) % FRAMES.length])) best = q; j = best; }
+        fr = FRAMES[(k + j) % FRAMES.length];
+        if (j) { const a = (k + j) % FRAMES.length, b = k % FRAMES.length; [FRAMES[a], FRAMES[b]] = [FRAMES[b], FRAMES[a]]; }
+      } else fr = FRAMES.find((x) => x.id === choice);
       const font = FONTS[(k + Math.floor(k / FONTS.length)) % FONTS.length].fam;
       if (choice === "auto") k++;
-      const blob = await frameIt(photo, fr, font);
+      const blob = await frameIt(photo, fr, font, faces);
       const stem = (f.name || "photo").replace(/\.[^.]+$/, "").replace(/[^\w؀-ۿ -]/g, "") || "photo";
       const r = { name: `${stem}_framed.jpg`, blob, url: URL.createObjectURL(blob), label: fr.label };
       let saved = null;
@@ -337,6 +350,7 @@ async function init() {
       showDriveState();
     }
   }
+  Smart.warm();                               // start loading the face finder in the background
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   status("جاهز.");
 }
