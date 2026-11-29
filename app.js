@@ -237,7 +237,7 @@ async function run(files) {
 async function shareAll() {
   const files = results.map((r) => new File([r.blob], r.name, { type: "image/jpeg" }));
   if (navigator.canShare && navigator.canShare({ files })) {
-    try { await navigator.share({ files, title: "براويز د. فاتن" }); return; }
+    try { await navigator.share({ files, title: "د. فاتن سوشيال ميديا" }); return; }
     catch (e) { if (e.name === "AbortError") return; }
   }
   // fallback: download each
